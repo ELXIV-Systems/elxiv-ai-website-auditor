@@ -8,17 +8,23 @@ const REDIRECT_CODES = [301, 302, 303, 307, 308];
 
 type Reply = Pick<IncomingMessage, "statusCode" | "headers" | "destroy">;
 
-function sendRequest(url: URL): Promise<IncomingMessage> {
+export function sendRequest(
+  url: URL,
+  signal?: AbortSignal,
+): Promise<IncomingMessage> {
   const get = url.protocol === "https:" ? httpsGet : httpGet;
+  const options = { lookup: createSafeLookup(), signal };
 
   return new Promise((resolve, reject) => {
-    get(url, { lookup: createSafeLookup() }, resolve).on("error", reject);
+    get(url, options, resolve).on("error", reject);
   });
 }
 
 export async function followRedirects<T extends Reply = IncomingMessage>(
   input: string,
-  send = sendRequest as unknown as (url: URL) => Promise<T>,
+  send = ((url: URL) => sendRequest(url)) as unknown as (
+    url: URL,
+  ) => Promise<T>,
 ) {
   let current = input;
 
